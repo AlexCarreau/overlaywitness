@@ -11,29 +11,29 @@ The comparison is measured from the same original synthetic alpha-video file wit
 ### One command for a transparent output track (v0.2.0)
 
 ```sh
-PYTHONPATH=src python -m overlaywitness audit-overlay overlay.mkv \
+overlaywitness audit-overlay overlay.mkv \
   --stream --fps 60/1 --frames 2700 --active-runs 300:900,1200:2100 \
   --safe 60,80,960,1600 --protect-rect 900,1200,920,1300 --output evidence
 ```
 
 Declare the original expected CFR, frame count, active half-open intervals and safe rectangle; the adapter decodes the original track once, verifies integer PTS/EOF and every supplied frame, and writes a compact JSON receipt. Frame presence/absence is checked against your declaration, **not semantic timing**. All-active content that is wrong but still visible can pass. Use independently rendered alpha, not an opaque final MP4. Existing `check` and strict PNG/raw evidence workflows remain unchanged.
 
-**Availability:** the streaming command above requires v0.2.0 or newer. The source checkout implements it. The previously published v0.1.1 wheel supports the artifact-only commands. For packaged versions, see the [GitHub Releases page](https://github.com/AlexCarreau/overlaywitness/releases).
+**Available now:** [v0.2.0 release](https://github.com/AlexCarreau/overlaywitness/releases/tag/v0.2.0) includes the streaming command, the existing artifact verifier, and the verified wheel and source distribution.
 
 ## Install a published CLI (no source checkout)
 
-In an existing Python virtual environment, install the published v0.1.1 wheel directly:
+In an existing Python virtual environment, install the published v0.2.0 wheel directly:
 
 ```sh
-python -m pip install https://github.com/AlexCarreau/overlaywitness/releases/download/v0.1.1/overlaywitness-0.1.1-py3-none-any.whl
+python -m pip install https://github.com/AlexCarreau/overlaywitness/releases/download/v0.2.0/overlaywitness-0.2.0-py3-none-any.whl
 overlaywitness --help
 ```
 
-The pinned **v0.1.1** wheel includes the dependency-free artifact-only raw RGBA CLI (it does not include `audit-overlay`); PNG input requires the optional Pillow dependency below. Installation was tested on Linux/Python 3.12 using the exact published wheel bytes. For runnable source demos, use the next section.
+The **v0.2.0** wheel provides `audit-overlay` and the existing artifact commands. Raw and streaming checks have no installed Python dependency; streaming requires existing local FFmpeg/ffprobe. PNG input requires the optional Pillow dependency below. Installation and the streaming, archive and v1 artifact recheck commands were tested in a clean Linux/Python 3.12 virtual environment using the exact published wheel bytes. For runnable source demos, use the next section.
 
 ## Run without installing anything
 
-Python 3.10+ (tested core on Python 3.12 with standard library only; optional PNG adapter requires Python 3.11+ for Pillow 13 and was tested with preinstalled Pillow 13). Download and extract the **Source code** archive from the [v0.1.1 release](https://github.com/AlexCarreau/overlaywitness/releases/tag/v0.1.1), or use a source checkout. From that directory:
+Python 3.10+ (tested core on Python 3.12 with standard library only; optional PNG adapter requires Python 3.11+ for Pillow 13 and was tested with preinstalled Pillow 13). Download and extract the **Source code** archive from the [v0.2.0 release](https://github.com/AlexCarreau/overlaywitness/releases/tag/v0.2.0), or use a source checkout. From that directory:
 
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python examples/synthetic_demo.py
@@ -63,7 +63,7 @@ Installing the v0.2.0 source checkout provides `audit-overlay`; local FFmpeg/ffp
 
 ## Export a reusable demo fixture
 
-On current `main` (not yet in the v0.1.1 tagged source archive), create actual, copyable example manifests and raw overlay/protection artifacts in a **new directory**:
+On v0.2.0 or current `main` (not in the v0.1.1 tagged source archive), create actual, copyable example manifests and raw overlay/protection artifacts in a **new directory**:
 
 ```sh
 python examples/synthetic_demo.py --output-dir own-fixture
