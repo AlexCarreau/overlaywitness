@@ -1,4 +1,4 @@
-"""Deterministic stdout receipt; only explicit PNG output path can be written."""
+"""Deterministic stdout receipt; only explicit requested artifact outputs are written."""
 import argparse
 import json
 import sys
@@ -13,10 +13,31 @@ def main(argv=None):
     png = sub.add_parser("png-to-rgba", help="decode one RGBA8 PNG to a new raw artifact")
     png.add_argument("input")
     png.add_argument("output")
+    audit = sub.add_parser("audit-overlay", help="decode a local transparent overlay with explicit expected timeline")
+    audit.add_argument("input")
+    audit.add_argument("--output", required=True)
+    audit.add_argument("--fps", required=True)
+    audit.add_argument("--frames", required=True, type=int)
+    audit.add_argument("--active-runs", required=True)
+    audit.add_argument("--safe", required=True)
+    audit.add_argument("--protect-rect")
+    audit.add_argument("--decoder")
+    audit.add_argument("--stream", action="store_true", help="stream full decoded frames without retaining raw artifacts")
+    audit.add_argument("--allow-opaque", action="store_true", help="allow intentionally opaque frames; no transparency guarantee")
+    audit.add_argument("--ffmpeg", default="ffmpeg")
+    audit.add_argument("--ffprobe", default="ffprobe")
     args = parser.parse_args(argv)
     try:
         if args.command == "check":
             report = verify(args.manifest)
+        elif args.command == "audit-overlay":
+            if args.stream:
+                from .stream_adapter import audit_overlay_stream as capture
+            else:
+                from .video_adapter import audit_overlay as capture
+            report = capture(args.input, args.output, args.fps, args.frames,
+                                   args.active_runs, args.safe, args.protect_rect,
+                                   args.decoder, args.ffmpeg, args.ffprobe,args.allow_opaque)
         else:
             from .png_adapter import png_to_rgba
             report = png_to_rgba(args.input,args.output)

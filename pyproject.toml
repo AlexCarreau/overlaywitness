@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "overlaywitness"
-version = "0.1.1"
-description = "Verify caller-supplied transparent overlay evidence, without inferring unobserved frames"
+version = "0.2.0"
+description = "Frame-exact QA for transparent video overlays, subtitle alpha, and declared activity intervals"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

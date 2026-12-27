@@ -1,19 +1,26 @@
-# OverlayWitness — subtitle safe-area and overlay QA
+# OverlayWitness — frame-exact video overlay QA
 
-A small MIT-licensed CLI for renderer-independent **subtitle safe-area checks, caption overflow detection, and overlay alpha-channel verification**. Use transparent PNG or raw RGBA frame evidence from your video automation or render pipeline, and run the checker before review or in CI.
+**Audit what actually survived the render, not just what the timeline said should happen.**
 
-![Original synthetic overlay fixture: the safe frame passes; one faint alpha pixel outside the declared safe rectangle fails.](docs/overlay-alpha-demo.png)
+OverlayWitness is a local MIT-licensed CLI for **transparent video overlay QA, subtitle safe-area checks, caption alpha leaks, and exact frame coverage**. It detects out-of-safe pixels, overlap with caller-defined protected regions, and mismatches between expected blank/active intervals and decoded alpha. It does not infer intended text, audio sync, face locations, or native render identity from opaque videos.
 
-The image shows the CLI's actual results for original synthetic fixtures. A red diagnostic circle marks the nearly invisible alpha=1 pixel; it is an annotation, not part of the input.
+![Actual synthetic VP9 decoder comparison: the correct decode passes; the opaque native-decode output fails.](docs/stream-audit-hero.png)
 
-**What it checks**
-- Subtitle and caption alpha pixels outside the caller-defined safe area or overlapping a protected region.
-- Explicit frame coverage: fully observed indices versus state representatives that leave frames unobserved.
-- Exact artifact hashes, blank overlay states, repeated-state consistency, and optional clean/composited frame agreement.
+The comparison is measured from the same original synthetic alpha-video file with two decoder paths. A separate earlier prototype run ([benchmark receipt](docs/stream-benchmark-45s.json)) streamed a 45-second, 1080×1920, 60fps synthetic FFV1 overlay: **2,700/2,700** frames observed, **20.86 GiB** decoded through the pipe without storing raw frames, 0 findings, and a 978,840-byte JSON receipt; audit time 143.877s on one CPU. The decoder-error hardening build was [retested at 120 native frames](docs/stream-benchmark-120.json); the final log-guard fix passed the full 101-test suite. Synthetic fixture, not a production-speed or visual-quality guarantee.
 
-OverlayWitness v0.1.1 is an early-stage local checker, not a subtitle renderer, OCR system, editor, or novel alpha measurement algorithm. It checks caller-supplied evidence only: a passing result does not authenticate native capture or certify a film for release. A safe-area PASS also cannot recover text or glyph pixels already removed by an upstream clipping or rasterization bug. It checks only the alpha that survived.
+### One command for a transparent output track (v0.2.0)
 
-## Install the released CLI (no source checkout)
+```sh
+PYTHONPATH=src python -m overlaywitness audit-overlay overlay.mkv \
+  --stream --fps 60/1 --frames 2700 --active-runs 300:900,1200:2100 \
+  --safe 60,80,960,1600 --protect-rect 900,1200,920,1300 --output evidence
+```
+
+Declare the original expected CFR, frame count, active half-open intervals and safe rectangle; the adapter decodes the original track once, verifies integer PTS/EOF and every supplied frame, and writes a compact JSON receipt. Frame presence/absence is checked against your declaration, **not semantic timing**. All-active content that is wrong but still visible can pass. Use independently rendered alpha, not an opaque final MP4. Existing `check` and strict PNG/raw evidence workflows remain unchanged.
+
+**Availability:** the streaming command above requires v0.2.0 or newer. The source checkout implements it. The previously published v0.1.1 wheel supports the artifact-only commands. For packaged versions, see the [GitHub Releases page](https://github.com/AlexCarreau/overlaywitness/releases).
+
+## Install a published CLI (no source checkout)
 
 In an existing Python virtual environment, install the published v0.1.1 wheel directly:
 
@@ -22,7 +29,7 @@ python -m pip install https://github.com/AlexCarreau/overlaywitness/releases/dow
 overlaywitness --help
 ```
 
-The wheel includes the dependency-free raw RGBA CLI; PNG input requires the optional Pillow dependency below. Installation was tested on Linux/Python 3.12 using the exact published wheel bytes. For runnable source demos, use the next section.
+The pinned **v0.1.1** wheel includes the dependency-free artifact-only raw RGBA CLI (it does not include `audit-overlay`); PNG input requires the optional Pillow dependency below. Installation was tested on Linux/Python 3.12 using the exact published wheel bytes. For runnable source demos, use the next section.
 
 ## Run without installing anything
 
@@ -33,7 +40,7 @@ PYTHONDONTWRITEBYTECODE=1 python examples/synthetic_demo.py
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
-To check your own manifest (once you have created it and its artifacts), run `PYTHONPATH=src python -m overlaywitness check evidence.json`. The source-tree module entry is the tested CLI. Packaging declares an equivalent `overlaywitness` command; the source-tree command needs no installation. Optional PNG tests skip if Pillow is unavailable. All inputs in the example/tests are original synthetic fixtures; the demo creates small files in a temporary directory, runs the CLI and deletes its own temporary inputs. The 73 tests exercise actual CLI and demo entry points in separate Python subprocesses. Tested locally with Python 3.12.16 and Pillow 13.0.0 (for the optional adapter). The installed console script was also smoke-tested on Linux/Python 3.12 in an isolated offline environment without Pillow; raw checks work and PNG commands fail clearly until the optional dependency is installed. Cross-platform installation is not verified.
+To check your own manifest (once you have created it and its artifacts), run `PYTHONPATH=src python -m overlaywitness check evidence.json`. The source-tree module entry is the tested CLI. Packaging declares an equivalent `overlaywitness` command; the source-tree command needs no installation. Optional PNG tests skip if Pillow is unavailable. All inputs in the example/tests are original synthetic fixtures; the demo creates small files in a temporary directory, runs the CLI and deletes its own temporary inputs. The v0.1.1 tag has 73 baseline tests; v0.2.0 source has 101 tests including actual local FFmpeg integration and parity controls. They exercise actual CLI and demo entry points in separate Python subprocesses; the optional FFmpeg tests need existing local FFmpeg/ffprobe and libvpx support. Tested locally with Python 3.12.16 and Pillow 13.0.0 (for the optional adapter). The installed console script was also smoke-tested on Linux/Python 3.12 in an isolated offline environment without Pillow; raw checks work and PNG commands fail clearly until the optional dependency is installed. Cross-platform installation is not verified.
 
 Exit 0 = requested scope passes, 1 = measured findings, 2 = malformed/incomplete/unsupported evidence. One deterministic JSON receipt on stdout for `check`; redirect explicitly if desired. **Read both status and coverage**, never use exit 0 alone to claim a film passed.
 
@@ -52,7 +59,7 @@ For direct PNG evidence and the PNG-to-RGBA bridge, install the optional Pillow 
 python -m pip install '.[png]'
 ```
 
-Installing from source may download build requirements and optional dependencies. For an offline source install with setuptools >=77 and wheel already available in the environment, use `python -m pip install --no-build-isolation --no-index --no-deps .`. The installed CLI and the offline source-copy install were verified on Linux/Python 3.12; other platforms have not been verified. The demo above needs no installation.
+Installing the v0.2.0 source checkout provides `audit-overlay`; local FFmpeg/ffprobe are optional external executables required only for that command. Installing from source may download build requirements and optional dependencies. For an offline source install with setuptools >=77 and wheel already available in the environment, use `python -m pip install --no-build-isolation --no-index --no-deps .`. The installed CLI and the offline source-copy install were verified on Linux/Python 3.12; other platforms have not been verified. The demo above needs no installation.
 
 ## Export a reusable demo fixture
 
@@ -137,6 +144,10 @@ python examples/vp9_alpha_decode_demo.py
 ```
 
 On Linux with FFmpeg 7.1.6 (libvpx encoder reported v1.15.0), ffprobe reported `yuv420p` and `alpha_mode=1`. The original passed; the default decoder produced 4,096 opaque pixels per frame and **FAIL** (960 outside-safe pixels per frame). Selecting `-c:v libvpx-vp9` before the input preserved the original RGBA bytes for all three frames and **PASS** (400 visible pixels per frame). The demo reports actual measurements and exits nonzero if its expected experiment differs on another build. It creates and removes its own temporary files without installing anything. This checks caller-supplied decoded rasters, not arbitrary encoded video, native authentication, or visual legibility. See [FFmpeg.wasm's decoder FAQ](https://github.com/ffmpegwasm/ffmpeg.wasm/blob/main/apps/website/docs/faq.md#how-do-i-decode-a-webm-video-with-transparency) for the known decoder behavior.
+
+## Transparent video audit and streaming (v0.2.0)
+
+See the [exact commands, scope, limits, and synthetic replay](docs/audit-overlay.md). Stream mode retains compact schema 2 receipts, not raw archives; the existing v1 manifest verifier and PNG bridge retain their semantics. A v1 artifact recheck does not reproduce capture-specific PTS/decoder/opacity gates. To reproduce an audit, rerun it against the original source and same declared policy.
 
 ## Manifest v1
 

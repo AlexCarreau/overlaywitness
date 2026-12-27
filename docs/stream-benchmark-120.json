@@ -1,0 +1,29 @@
+{
+  "scope": "final hardened source; original synthetic FFV1 alpha video; one CPU; actual native decode, not production",
+  "frame_size": [
+    1080,
+    1920
+  ],
+  "frames": 120,
+  "fps": 60,
+  "decoded_bytes": 995328000,
+  "encoded_file_bytes": 286768,
+  "encode_wall_s": 6.02,
+  "audit_wall_s": 6.944,
+  "audit_child_cpu_s": 6.833,
+  "combined_max_single_child_rss_kib": 595968,
+  "receipt_bytes": 44682,
+  "observed": [
+    [
+      0,
+      120
+    ]
+  ],
+  "last_pts": 1983,
+  "time_base": "1/1000",
+  "status": "PASS",
+  "native_render_proven": false,
+  "decoder_mapping": "Stream #0:0 -> #0:0 (ffv1 (native) -> rawvideo (native))",
+  "decode_error_policy": "ffmpeg -xerror",
+  "ffmpeg_version_sha256": "4d1ef871a0241a5e6ca4da6a39e18b3ec0c05b4b58e127d95b7a388ba2039e3a"
+}

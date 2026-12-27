@@ -1,0 +1,31 @@
+{
+  "scope": "original synthetic full 45s FFV1 alpha video; single CPU; actual native decoded audit, not production",
+  "frame_size": [
+    1080,
+    1920
+  ],
+  "frames": 2700,
+  "fps": 60,
+  "decoded_bytes": 22394880000,
+  "encoded_file_bytes": 6470328,
+  "encode_wall_s": 87.993,
+  "audit_wall_s": 143.877,
+  "audit_child_cpu_s": 143.143,
+  "combined_max_single_child_rss_kib": 595968,
+  "receipt_bytes": 978840,
+  "observed": [
+    [
+      0,
+      2700
+    ]
+  ],
+  "last_pts": 44983,
+  "time_base": "1/1000",
+  "status": "PASS",
+  "native_render_proven": false,
+  "expected_active_runs": "300:900,1200:2100",
+  "active_frames": 1500,
+  "blank_frames": 1200,
+  "findings": 0,
+  "all_frame_hashes_count": 2700
+}

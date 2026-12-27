@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+- Optional local `audit-overlay` command turns an isolated transparent video plus caller-declared CFR, frame count, active intervals and safe rectangle into measured alpha evidence.
+- Archive mode creates v1 artifacts; stream mode decodes the original once, verifies global integer PTS and exact frame count/EOF, and retains schema 2 receipts without storing raw frames.
+- Fail closed on unexpected decoded opacity, with explicit `--allow-opaque` override; retain the existing artifact verifier and PNG commands unchanged.
+- Bounded local FFmpeg execution, exact source hash before/after capture, decoder/stream mapping and version provenance; no native, glyph, timing-content or accessibility certification.
+- 28 additional regressions (101 total), including actual alpha decode, missed/late declared presence, unexpected opacity, timestamp/coverage, exact metric parity, and log-limit handling. FFmpeg tests require available local tools and codecs.
+
 ## 0.1.1
 
 - Explicit strict RGBA8 PNG entries for image artifacts in manifest v1; file and decoded hashes remain distinct, no intermediate raw file.
