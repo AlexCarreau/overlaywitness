@@ -15,7 +15,7 @@ OverlayWitness v0.1.1 is an early-stage local checker, not a subtitle renderer, 
 
 ## Run without installing anything
 
-Python 3.10+ (tested core on Python 3.12 with standard library only; optional PNG adapter requires Python 3.11+ for Pillow 13 and was tested with preinstalled Pillow 13). From this directory:
+Python 3.10+ (tested core on Python 3.12 with standard library only; optional PNG adapter requires Python 3.11+ for Pillow 13 and was tested with preinstalled Pillow 13). Download and extract the **Source code** archive from the [v0.1.1 release](https://github.com/AlexCarreau/overlaywitness/releases/tag/v0.1.1), or use a source checkout. From that directory:
 
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python examples/synthetic_demo.py
@@ -25,6 +25,23 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python -m unittest discover -s tests -v
 To check your own manifest (once you have created it and its artifacts), run `PYTHONPATH=src python -m overlaywitness check evidence.json`. The source-tree module entry is the tested CLI. Packaging declares an equivalent `overlaywitness` command; the source-tree command needs no installation. Optional PNG tests skip if Pillow is unavailable. All inputs in the example/tests are original synthetic fixtures; the demo creates small files in a temporary directory, runs the CLI and deletes its own temporary inputs. The 69 tests launch the actual CLI in separate Python subprocesses. Tested locally with Python 3.12.16 and Pillow 13.0.0 (for the optional adapter). The installed console script was also smoke-tested on Linux/Python 3.12 in an isolated offline environment without Pillow; raw checks work and PNG commands fail clearly until the optional dependency is installed. Cross-platform installation is not verified.
 
 Exit 0 = requested scope passes, 1 = measured findings, 2 = malformed/incomplete/unsupported evidence. One deterministic JSON receipt on stdout for `check`; redirect explicitly if desired. **Read both status and coverage**, never use exit 0 alone to claim a film passed.
+
+## Install the CLI (optional)
+
+In an existing Python virtual environment, from the extracted source directory:
+
+```sh
+python -m pip install .
+overlaywitness --help
+```
+
+For direct PNG evidence and the PNG-to-RGBA bridge, install the optional Pillow dependency instead:
+
+```sh
+python -m pip install '.[png]'
+```
+
+Installing from source may download build requirements and optional dependencies. For an offline source install with setuptools >=77 and wheel already available in the environment, use `python -m pip install --no-build-isolation --no-index --no-deps .`. The installed CLI and the offline source-copy install were verified on Linux/Python 3.12; other platforms have not been verified. The demo above needs no installation.
 
 ## Manifest v1
 
