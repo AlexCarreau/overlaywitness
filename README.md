@@ -13,6 +13,17 @@ The image shows the CLI's actual results for original synthetic fixtures. A red 
 
 OverlayWitness v0.1.1 is an early-stage local checker, not a subtitle renderer, OCR system, editor, or novel alpha measurement algorithm. It checks caller-supplied evidence only: a passing result does not authenticate native capture or certify a film for release.
 
+## Install the released CLI (no source checkout)
+
+In an existing Python virtual environment, install the published v0.1.1 wheel directly:
+
+```sh
+python -m pip install https://github.com/AlexCarreau/overlaywitness/releases/download/v0.1.1/overlaywitness-0.1.1-py3-none-any.whl
+overlaywitness --help
+```
+
+The wheel includes the dependency-free raw RGBA CLI; PNG input requires the optional Pillow dependency below. Installation was tested on Linux/Python 3.12 using the exact published wheel bytes. For runnable source demos, use the next section.
+
 ## Run without installing anything
 
 Python 3.10+ (tested core on Python 3.12 with standard library only; optional PNG adapter requires Python 3.11+ for Pillow 13 and was tested with preinstalled Pillow 13). Download and extract the **Source code** archive from the [v0.1.1 release](https://github.com/AlexCarreau/overlaywitness/releases/tag/v0.1.1), or use a source checkout. From that directory:
