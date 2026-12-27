@@ -22,6 +22,23 @@ def png(raw, width=2, height=1, depth=8, color=6, extra=b""):
     rows=b"".join(b"\x00"+raw[i*width*bpp:(i+1)*width*bpp] for i in range(height))
     return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",width,height,depth,color,0,0,0))+extra+chunk(b"IDAT",zlib.compress(rows))+chunk(b"IEND",b"")
 
+def method_png(w,h,filtered,compression=0,filter_method=0,interlace=0,split=False):
+    compressed=zlib.compress(filtered)
+    idat=(chunk(b"IDAT",compressed[:3])+chunk(b"IDAT",compressed[3:])) if split else chunk(b"IDAT",compressed)
+    return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,6,compression,filter_method,interlace))+idat+chunk(b"IEND",b"")
+
+def adam7_fixture(w,h):
+    # Independent 8x8 pass-number table, not the decoder's step formula.
+    grid=((1,6,4,6,2,6,4,6),(7,)*8,(5,6,5,6,5,6,5,6),(7,)*8,
+          (3,6,4,6,3,6,4,6),(7,)*8,(5,6,5,6,5,6,5,6),(7,)*8)
+    raw=bytes(v for y in range(h) for x in range(w) for v in ((x*29)%256,(y*31)%256,17,(x+y)%256 or 255))
+    filtered=bytearray()
+    for p in range(1,8):
+        for y in range(h):
+            row=b"".join(raw[(y*w+x)*4:(y*w+x+1)*4] for x in range(w) if grid[y%8][x%8]==p)
+            if row: filtered.extend(b"\x00"+row)
+    return method_png(w,h,filtered,interlace=1,split=True),raw
+
 @unittest.skipUnless(importlib.util.find_spec("PIL"),"optional Pillow not installed")
 class PNGCLI(unittest.TestCase):
     def setUp(self):
@@ -116,6 +133,30 @@ class PNGCLI(unittest.TestCase):
     def test_source_symlink_rejected(self):
         original=self.p/"real.png";self.source.rename(original);self.source.symlink_to(original)
         rc,_=self.convert();self.assertEqual(rc,2);self.assertFalse(self.out.exists())
+    def test_reserved_ihdr_methods_rejected(self):
+        for methods in ({"compression":1},{"filter_method":1},{"interlace":2}):
+            with self.subTest(methods=methods):
+                self.source.write_bytes(method_png(2,1,b"\x00"+self.raw,**methods))
+                rc,r=self.convert();self.assertEqual(rc,2);self.assertFalse(self.out.exists())
+                self.assertEqual(r["error"],"unsupported PNG IHDR method")
+    def test_exact_filtered_length_and_zlib_end(self):
+        for filtered in (b"\x00"+self.raw+b"\x00"+self.raw,b"\x00"+self.raw[:-1],
+                         b"\x00"+self.raw+bytes(1_000_000)):
+            with self.subTest(length=len(filtered)):
+                self.source.write_bytes(method_png(2,1,filtered))
+                rc,r=self.convert();self.assertEqual(rc,2);self.assertFalse(self.out.exists())
+                self.assertIn("PNG IDAT decoded length",r["error"])
+        compressed=zlib.compress(b"\x00"+self.raw)[:-1]
+        self.source.write_bytes(self.original[:33]+chunk(b"IDAT",compressed)+chunk(b"IEND",b""))
+        rc,r=self.convert();self.assertEqual(rc,2);self.assertFalse(self.out.exists())
+    def test_valid_adam7_and_large_stream(self):
+        for w,h in ((1,1),(1,9),(9,1),(9,10)):
+            encoded,raw=adam7_fixture(w,h)
+            self.source.write_bytes(encoded);rc,_=self.convert();self.assertEqual(rc,0)
+            self.assertEqual(self.out.read_bytes(),raw);self.out.unlink()
+        w,h=257,257;raw=bytes([9,8,7,1])*(w*h)
+        self.source.write_bytes(png(raw,width=w,height=h));rc,_=self.convert();self.assertEqual(rc,0)
+        self.assertEqual(self.out.read_bytes(),raw)
     def test_gamma_metadata_reported_no_transform(self):
         self.source.write_bytes(png(self.raw,extra=chunk(b"gAMA",struct.pack(">I",45455))))
         rc,r=self.convert();self.assertEqual(rc,0);self.assertEqual(self.out.read_bytes(),self.raw)

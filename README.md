@@ -1,4 +1,4 @@
-# OverlayWitness v0.1.0
+# OverlayWitness v0.1.1
 
 A small renderer-independent checker for **caller-supplied** transparent overlay and optional clean/composited frame evidence. The hard problem is not drawing subtitles, but being precise about what was actually measured. A successful renderer exit, a safe text box, a safe glyph, or a state representative does not prove that all native frames were safe.
 
@@ -9,12 +9,11 @@ OverlayWitness is a small, early-stage MIT-licensed project. It is not a subtitl
 Python 3.10+ (tested core on Python 3.12 with standard library only; optional PNG adapter requires Python 3.11+ for Pillow 13 and was tested with preinstalled Pillow 13). From this directory:
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python -m overlaywitness check evidence.json
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python -m unittest discover -s tests -v
 PYTHONDONTWRITEBYTECODE=1 python examples/synthetic_demo.py
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
-The source-tree module entry is the tested CLI. Packaging declares an equivalent `overlaywitness` command; the source-tree command needs no installation. Optional PNG tests skip if Pillow is unavailable. All inputs in the example/tests are original synthetic fixtures; the demo creates small files in a temporary directory, runs the CLI and deletes its own temporary inputs. The 51 tests launch the actual CLI in separate Python subprocesses. Tested locally with Python 3.12.16 and Pillow 13.0.0 (for the optional adapter). No cross-platform or installed-launcher claim.
+To check your own manifest (once you have created it and its artifacts), run `PYTHONPATH=src python -m overlaywitness check evidence.json`. The source-tree module entry is the tested CLI. Packaging declares an equivalent `overlaywitness` command; the source-tree command needs no installation. Optional PNG tests skip if Pillow is unavailable. All inputs in the example/tests are original synthetic fixtures; the demo creates small files in a temporary directory, runs the CLI and deletes its own temporary inputs. The 69 tests launch the actual CLI in separate Python subprocesses. Tested locally with Python 3.12.16 and Pillow 13.0.0 (for the optional adapter). No cross-platform or installed-launcher claim.
 
 Exit 0 = requested scope passes, 1 = measured findings, 2 = malformed/incomplete/unsupported evidence. One deterministic JSON receipt on stdout for `check`; redirect explicitly if desired. **Read both status and coverage**, never use exit 0 alone to claim a film passed.
 
@@ -33,7 +32,13 @@ A strict JSON object; unknown and duplicate fields rejected. A full example is g
 | `states` | Nonempty list of `{"id":"cue7/highlight1","blank":false,"runs":[[0,1],[4,9]]}` objects. All integer half-open runs across every state partition [0,frame_count) exactly once. An ID claims identical observed overlay bytes, not equal text. A repeated state can cover noncontiguous runs. Explicit `blank:true` permits zero alpha. |
 | `observations` | Each unique `frame` index, matching `state`, repeated `source_sha256` and `environment_sha256`, and required `overlay` artifact record. Optional `protect`, `glyph`, `clean`, `composite` records. Clean and composite supplied together. |
 
-Artifact record `{"path":"frame0002.rgba","sha256":"<64 lowercase hex>"}`. Overlay and glyph are row-major unpadded **raw RGBA8 straight-alpha** with exactly width × height × 4 bytes, not PNG/JPEG or a screenshot of burned video. This verifier does not execute or trust a renderer.
+Artifact record `{"path":"frame0002.rgba","sha256":"<64 lowercase hex>"}` retains its v0.1.0 raw semantics. Overlay, glyph, clean and composite may alternatively be strict static RGBA8 PNG records:
+    
+```json
+{"path":"frame0002.png","sha256":"<64 lowercase hex of exact PNG file bytes>","encoding":"png-rgba8"}
+```
+
+Raw means row-major unpadded **RGBA8 straight-alpha** with exactly width × height × 4 bytes. PNG is explicit, never inferred from suffix or magic. The only accepted explicit encoding is `png-rgba8`; omit encoding for raw. Protect is still one byte/pixel binary raw only. PNG requires the optional Pillow dependency even for `check`, the same strict decoder as the bridge below, matches manifest width and height before decoding, and never writes intermediate files. Raw-only manifests still need no Pillow. PNG receipts retain exact file SHA in the existing role hash and add per-role `png_decoding` with decoded RGBA SHA, decoder version, dimensions and color metadata presence. State consistency compares exact decoded bytes (including hidden RGB), not differently compressed PNG container bytes. Mixed raw/PNG states can therefore agree. This verifier does not execute or trust a renderer; do not infer independent renders from either hash.
 
 Optional single-image bridge, if Pillow 13 is already available:
 
@@ -41,7 +46,7 @@ Optional single-image bridge, if Pillow 13 is already available:
 PYTHONPATH=src python -m overlaywitness png-to-rgba overlay.png overlay.rgba
 ```
 
-This accepts only static, true RGBA 8-bit PNG (not indexed/RGB, APNG, 16-bit or JPEG), validates bounded PNG chunk framing/CRC, ASCII chunk names and reserved bit, known critical chunks, singleton metadata, RGBA tRNS exclusion and contiguous IDAT, then Pillow verify/decode. It accepts legal unknown ancillary chunks and optional RGBA palette but does not perform a full PNG conformance or security audit. It then writes a **new** output file (never overwrite). JSON reports PNG input and raw output hashes, exact size/dimensions, decoder version, and an artifact record whose basename is suitable when the raw file is beside your manifest. Caller must use its correct relative path otherwise. It reports color metadata presence, applies no ICC/gamma/color transform, and does not prove original/native capture, alpha composition, or color accuracy. Input ≤64 MiB and existing pixel cap. Raw checker remains dependency-free; optional package extra `png` only, no Pillow bundled. Protect mask is one byte/pixel, row-major, exactly 0/255; a nonzero mask pixel is protected. Clean/composite raw RGBA8 images must be opaque. No implicit color transformation, crop, scaling, VFR remapping or premultiplied conversion.
+This accepts only static, true RGBA 8-bit PNG (not indexed/RGB, APNG, 16-bit or JPEG), validates bounded PNG chunk framing/CRC, ASCII chunk names and reserved bit, known critical chunks, singleton metadata, RGBA tRNS exclusion, legal IHDR compression/filter/interlace methods, contiguous IDAT, and exact bounded zlib filtered scanline length (including Adam7 and zlib end marker), then Pillow verify/decode. Trailing compressed padding after the completed stream is ignored per [PNG 3 §11.2.3](https://www.w3.org/TR/png-3/#11IDAT), never interpreted as extra output. Inflated chunks are bounded at 64 KiB; extra inflated bytes reject immediately. It accepts legal unknown ancillary chunks and optional RGBA palette but does not perform a full PNG conformance or security audit. It then writes a **new** output file (never overwrite). JSON reports PNG input and raw output hashes, exact size/dimensions, decoder version, and an artifact record whose basename is suitable when the raw file is beside your manifest. Caller must use its correct relative path otherwise. It reports color metadata presence, applies no ICC/gamma/color transform, and does not prove original/native capture, alpha composition, or color accuracy. Input ≤64 MiB and existing pixel cap. Raw checker remains dependency-free; optional package extra `png` only, no Pillow bundled. Protect mask is one byte/pixel, row-major, exactly 0/255; a nonzero mask pixel is protected. Clean/composite raw RGBA8 images must be opaque. No implicit color transformation, crop, scaling, VFR remapping or premultiplied conversion.
 
 Policy example:
 
@@ -63,7 +68,7 @@ Same-draw recomposition is restricted to declared straight-alpha RGBA byte-space
 
 Review warnings as well as measured findings before CI acceptance; exit 0 alone is not a release gate. Warning paths are local filenames, so sanitize receipts before sharing externally. The exact manifest hash and observation artifact hashes are in the receipt; this detects mismatched inputs, not forged evidence, proof of creation, ownership, or trustworthy timestamps. `native_render_proven` is always false. Caller must check independent native capture identity, output decoder, frame delivery, visual comprehension, sound sync and rights. No auto-fix, platform UI certification, rendering, reading private project data, network or external process invocation by the verifier. Only explicit PNG output path is written.
 
-Resource limits: manifest ≤8 MiB, image ≤4,194,304 pixels, ≤100,000 declared indices, total declared artifact reads ≤2 GiB. One observation at a time, no whole-film RGBA cache. Python scalar measurement is deliberately simple, not production-speed benchmarked. Current implementation stores JSON rows/state maps in RAM; do not apply to untrusted massive inputs. The caller must separately bound runtime/output and respect local resource limits. File checks are not race-proof against concurrent local modifications.
+Resource limits: manifest ≤8 MiB, image ≤4,194,304 pixels, ≤100,000 declared indices, total declared decoded artifact bytes ≤2 GiB and total encoded file bytes ≤2 GiB (each role and occurrence counts, including both clean and composite; compressed PNG or reused path does not bypass either cap). PNG file size ≤64 MiB each. One observation at a time, one PNG decode at a time, no whole-film RGBA cache. The cap counts all declared reads, not just distinct files; PNG manifests additionally report encoded read bytes. Path/size checks precede decoding, but the tool is not race-proof. Python scalar measurement is deliberately simple, not production-speed benchmarked. Current implementation stores JSON rows/state maps in RAM; do not apply to untrusted massive inputs. The caller must separately bound runtime/output and respect local resource limits. File checks are not race-proof against concurrent local modifications.
 
 ## Existing tools and differentiation
 

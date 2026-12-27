@@ -71,8 +71,11 @@ def read_manifest(path):
         raise EvidenceError("invalid JSON") from e
 
 
-def read_artifact(root, record, expected):
-    obj(record, ("path", "sha256"))
+def artifact_spec(root, record, expected, role):
+    obj(record, ("path", "sha256"), ("encoding",))
+    encoding = record.get("encoding", "raw")
+    need("encoding" not in record or encoding == "png-rgba8", "unsupported artifact encoding")
+    need(role != "protect" or encoding == "raw", "protect mask must be raw bytes")
     h = digest(record["sha256"])
     path = record["path"]
     need(isinstance(path, str) and 0 < len(path) <= 512 and "\\" not in path and "\x00" not in path,
@@ -85,12 +88,28 @@ def read_artifact(root, record, expected):
         need(not p.is_symlink(), "symbolic artifact paths forbidden")
     need(p.resolve().is_relative_to(root), "artifact escaped root")
     need(p.is_file() and stat.S_ISREG(p.stat().st_mode), "artifact not regular file")
-    need(p.stat().st_size == expected, "artifact byte length mismatch")
+    size = p.stat().st_size
+    if encoding == "png-rgba8":
+        from .png_adapter import MAX_PNG_BYTES
+        need(0 < size <= MAX_PNG_BYTES, "PNG file too large or empty")
+    else:
+        need(size == expected, "artifact byte length mismatch")
+    return p, size, encoding, h
+
+
+def read_artifact(root, record, expected, role, dimensions, declared_size):
+    p, size, encoding, h = artifact_spec(root, record, expected, role)
+    need(size == declared_size, "artifact size changed after preflight")
     with p.open("rb") as f:
-        data = f.read(expected + 1)
-    need(len(data) == expected, "artifact byte length mismatch")
+        data = f.read(size + 1)
+    need(len(data) == size, "artifact byte length mismatch")
     need(hashlib.sha256(data).hexdigest() == h, "artifact sha256 mismatch")
-    return data
+    if encoding == "raw":
+        return data, None, h
+    from .png_adapter import decode_rgba_png
+    raw, info = decode_rgba_png(data, expected_size=dimensions)
+    need(len(raw) == expected, "decoded RGBA byte length mismatch")
+    return raw, info, info["decoded_rgba_sha256"]
 
 
 def ranges(indices):
@@ -195,6 +214,8 @@ def verify(manifest_path):
 
     # Validate structure, identity and complete requested coverage before expensive reads.
     seen = set(); covered_states = set(); declared_bytes = 0
+    declared_encoded_bytes = 0
+    artifact_sizes = {}; any_png = False; path_claims = {}
     for o in obs:
         obj(o, ("frame","state","source_sha256","environment_sha256","overlay"),
             ("protect","glyph","clean","composite"))
@@ -208,8 +229,24 @@ def verify(manifest_path):
         need(not req_keep or "protect" in o, "required protect mask missing")
         need(("clean" in o) == ("composite" in o), "clean/composite pair incomplete")
         need(not req_comp or "clean" in o, "required composite pair missing")
-        declared_bytes += w*h*(4*(1 + ("glyph" in o) + ("clean" in o) + ("composite" in o)) + ("protect" in o))
-        need(declared_bytes <= MAX_TOTAL_BYTES, "total artifact read budget exceeded")
+        # Count every decoded role (including BOTH clean and composite) even
+        # when compressed or path-reused. The separate encoded budget bounds I/O.
+        for role in ("overlay","protect","glyph","clean","composite"):
+            if role not in o:
+                continue
+            expected = w*h*(1 if role == "protect" else 4)
+            declared_bytes += expected
+            need(declared_bytes <= MAX_TOTAL_BYTES, "total artifact read budget exceeded")
+            artifact = o[role]
+            path2, size2, encoding, h2 = artifact_spec(root, artifact, expected, role)
+            any_png |= encoding == "png-rgba8"
+            claim = (encoding, h2)
+            key2 = artifact["path"]
+            need(key2 not in path_claims or path_claims[key2] == claim, "conflicting artifact path claims")
+            path_claims[key2] = claim
+            artifact_sizes[f,role] = size2
+            declared_encoded_bytes += size2
+            need(declared_encoded_bytes <= MAX_TOTAL_BYTES, "total encoded artifact read budget exceeded")
     coverage = "observed-all" if len(seen)==n else ("state-representative" if covered_states==set(blank) else "partial")
     if p["coverage"] == "observed-all":
         need(coverage == "observed-all", "incomplete observed-all coverage")
@@ -222,14 +259,21 @@ def verify(manifest_path):
     rows = []
     for o in sorted(obs,key=lambda x:x["frame"]):
         f,s=o["frame"],o["state"]
-        ov=read_artifact(root,o["overlay"],w*h*4)
-        mask=read_artifact(root,o["protect"],w*h) if "protect" in o else None
+        png_info = {}
+        def get(role):
+            data, info, decoded_hash = read_artifact(root,o[role],w*h*(1 if role == "protect" else 4),
+                                                   role,(w,h),artifact_sizes[f,role])
+            if info is not None:
+                png_info[role] = info
+            return data, decoded_hash
+        ov,raster_hash=get("overlay")
+        mask=get("protect")[0] if "protect" in o else None
         d=measure(ov,mask,w,h,safe,threshold)
         row={"frame":f,"state":s,"overlay_sha256":o["overlay"]["sha256"],"alpha":d,"glyph":None,"composite":None}
         for role in ("overlay","protect","glyph","clean","composite"):
             if role in o:
                 # Only verified records are published; later invalid reads abort all certification.
-                obj(o[role], ("path","sha256"))
+                obj(o[role], ("path","sha256"), ("encoding",))
                 need(isinstance(o[role]["path"],str), "invalid artifact path")
                 artifact_paths.setdefault((role,o[role]["path"]), []).append(f)
         def finding(code):
@@ -240,11 +284,10 @@ def verify(manifest_path):
         if not blank[s] and not d["visible_pixels"]: finding("empty-active")
         # Exact raw bytes (even hidden RGB): contradiction invalidates same-state reuse;
         # this is conservative, not proof unobserved frames match.
-        raster_hash=o["overlay"]["sha256"]
         if s in state_raster and state_raster[s] != raster_hash: finding("observed-state-contradiction")
         else: state_raster[s]=raster_hash
         if "glyph" in o:
-            glyph=read_artifact(root,o["glyph"],w*h*4)
+            glyph,_=get("glyph")
             row["glyph"]=measure(glyph,mask,w,h,safe,threshold)
             row["glyph_sha256"]=o["glyph"]["sha256"]
             row["glyph_support_outside_overlay_pixels"]=sum(1 for g,u in zip(glyph[3::4],ov[3::4]) if g and not u)
@@ -258,18 +301,24 @@ def verify(manifest_path):
         if "protect" in o:
             row["protect_sha256"]=o["protect"]["sha256"]
         if "clean" in o:
-            c=read_artifact(root,o["clean"],w*h*4)
-            v=read_artifact(root,o["composite"],w*h*4)
+            c,_=get("clean")
+            v,_=get("composite")
             row["composite"]=compose(c,ov,v,tolerance)
             row["clean_sha256"]=o["clean"]["sha256"];row["composite_sha256"]=o["composite"]["sha256"]
             if row["composite"]["pixels_over_tolerance"]: finding("composite-mismatch")
+            del c,v
+        if "glyph" in o:
+            del glyph
+        if png_info:
+            row["png_decoding"] = png_info
         rows.append(row)
+        del ov,mask
     for (role,path), frames in sorted(artifact_paths.items()):
         if len(frames)>1:
             warnings.append({"code":"artifact-path-reused","role":role,"path":path,
                              "frame_count":len(frames),"frame_runs":ranges(frames),
                              "message":"same supplied artifact path; not independent capture evidence"})
-    return {"schema":1,"status":"FAIL" if findings else "PASS","coverage":coverage,
+    result = {"schema":1,"status":"FAIL" if findings else "PASS","coverage":coverage,
             "requested_coverage":p["coverage"],"native_render_proven":False,
             "manifest_sha256":manifest_hash,"policy":p,"declared_artifact_bytes":declared_bytes,
             "scope":"caller-supplied artifact bytes only; unobserved frames are not measured",
@@ -277,3 +326,6 @@ def verify(manifest_path):
             "frame_count":n,"fps":fps,"observed_frames":ranges(seen),
             "unobserved_frames":ranges(set(range(n))-seen),"observed_count":len(seen),
             "state_count":len(blank),"findings":findings,"warnings":warnings,"observations":rows}
+    if any_png:
+        result["declared_encoded_artifact_bytes"] = declared_encoded_bytes
+    return result
