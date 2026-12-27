@@ -45,7 +45,7 @@ Installing from source may download build requirements and optional dependencies
 
 ## Export a reusable demo fixture
 
-To create actual, copyable example manifests and raw overlay/protection artifacts in a **new directory**:
+On current `main` (not yet in the v0.1.1 tagged source archive), create actual, copyable example manifests and raw overlay/protection artifacts in a **new directory**:
 
 ```sh
 python examples/synthetic_demo.py --output-dir own-fixture
@@ -55,6 +55,10 @@ PYTHONPATH=src python -m overlaywitness check own-fixture/observed-all.json
 ```
 
 The last command intentionally exits 1: the same overlay is safe in the first frame, but moving protected regions overlap it in later frames (including one faint alpha=1 pixel). `safe.json` checks one complete frame; `representative.json` passes only its sampled scope and lists two unobserved frames. Existing output paths are refused, not overwritten. Generation itself is not a release check. Without `--output-dir`, the original four-case temporary demo above is unchanged.
+
+![Actual moving-protection synthetic demo: sampled frame passes; full coverage reveals ten overlapping protected pixels in frame 1 and one faint pixel in frame 2.](docs/launch-evidence.png)
+
+This image visualizes the measured CLI receipts, not a screenshot of a video renderer. All three frames reuse the identical overlay bytes. Blue marks the supplied moving protection mask; the red ring marks the alpha=1 finding. Reproduce the graphic (optional Pillow and DejaVu Sans system fonts) with `python examples/render_readme_demo.py`.
 
 ## Manifest v1
 
