@@ -1,8 +1,17 @@
-# OverlayWitness v0.1.1
+# OverlayWitness — subtitle safe-area and overlay QA
 
-A small renderer-independent checker for **caller-supplied** transparent overlay and optional clean/composited frame evidence. The hard problem is not drawing subtitles, but being precise about what was actually measured. A successful renderer exit, a safe text box, a safe glyph, or a state representative does not prove that all native frames were safe.
+A small MIT-licensed CLI for renderer-independent **subtitle safe-area checks, caption overflow detection, and overlay alpha-channel verification**. Use transparent PNG or raw RGBA frame evidence from your video automation or render pipeline, and run the checker before review or in CI.
 
-OverlayWitness is a small, early-stage MIT-licensed project. It is not a subtitle engine, OCR system, editor, or novel alpha measurement algorithm. It checks only the artifacts and coverage declared in its manifest; it does not authenticate their source or certify a film for release.
+![Original synthetic overlay fixture: the safe frame passes; one faint alpha pixel outside the declared safe rectangle fails.](docs/overlay-alpha-demo.png)
+
+The image shows the CLI's actual results for original synthetic fixtures. A red diagnostic circle marks the nearly invisible alpha=1 pixel; it is an annotation, not part of the input.
+
+**What it checks**
+- Subtitle and caption alpha pixels outside the caller-defined safe area or overlapping a protected region.
+- Explicit frame coverage: fully observed indices versus state representatives that leave frames unobserved.
+- Exact artifact hashes, blank overlay states, repeated-state consistency, and optional clean/composited frame agreement.
+
+OverlayWitness v0.1.1 is an early-stage local checker, not a subtitle renderer, OCR system, editor, or novel alpha measurement algorithm. It checks caller-supplied evidence only: a passing result does not authenticate native capture or certify a film for release.
 
 ## Run without installing anything
 
@@ -13,7 +22,7 @@ PYTHONDONTWRITEBYTECODE=1 python examples/synthetic_demo.py
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
-To check your own manifest (once you have created it and its artifacts), run `PYTHONPATH=src python -m overlaywitness check evidence.json`. The source-tree module entry is the tested CLI. Packaging declares an equivalent `overlaywitness` command; the source-tree command needs no installation. Optional PNG tests skip if Pillow is unavailable. All inputs in the example/tests are original synthetic fixtures; the demo creates small files in a temporary directory, runs the CLI and deletes its own temporary inputs. The 69 tests launch the actual CLI in separate Python subprocesses. Tested locally with Python 3.12.16 and Pillow 13.0.0 (for the optional adapter). No cross-platform or installed-launcher claim.
+To check your own manifest (once you have created it and its artifacts), run `PYTHONPATH=src python -m overlaywitness check evidence.json`. The source-tree module entry is the tested CLI. Packaging declares an equivalent `overlaywitness` command; the source-tree command needs no installation. Optional PNG tests skip if Pillow is unavailable. All inputs in the example/tests are original synthetic fixtures; the demo creates small files in a temporary directory, runs the CLI and deletes its own temporary inputs. The 69 tests launch the actual CLI in separate Python subprocesses. Tested locally with Python 3.12.16 and Pillow 13.0.0 (for the optional adapter). The installed console script was also smoke-tested on Linux/Python 3.12 in an isolated offline environment without Pillow; raw checks work and PNG commands fail clearly until the optional dependency is installed. Cross-platform installation is not verified.
 
 Exit 0 = requested scope passes, 1 = measured findings, 2 = malformed/incomplete/unsupported evidence. One deterministic JSON receipt on stdout for `check`; redirect explicitly if desired. **Read both status and coverage**, never use exit 0 alone to claim a film passed.
 
@@ -61,6 +70,11 @@ Use caller-selected project framing, not this example as platform policy. Rectan
 Same-draw recomposition is restricted to declared straight-alpha RGBA byte-space, opaque underlay and round-to-nearest integer source-over `(foreground*alpha + background*(255-alpha) + 127)//255`. Compare max RGB error and pixel count above explicit tolerance (allowed range 0–2); mismatch is failure. This is deliberately not ICC/linear-light/premultiplied/blend-mode support, and does not prove common source just because composites agree.
 
 ## Coverage grades
+
+![Actual original synthetic-demo coverage: three of eight representative frames pass while five are unobserved; all eight observations reveal failures.](docs/frame-coverage-demo.png)
+
+The chart is generated from the actual CLI receipt of `examples/synthetic_demo.py`, not a simulated user interface. Both illustrations can be regenerated with `python examples/render_readme_demo.py` when optional Pillow is available.
+
 
 - **observed-all:** every original index appears once, exact hashes and format verified, actual measured pixels only. This is an artifact coverage result, not proof which renderer actually captured them.
 - **state-representative:** at least one actual observation per declared state, but some original indices unobserved. Report includes exact observed and unobserved runs/count. Measurements are not expanded into implied per-frame truth. For equal state IDs with conflicting observed raw rasters, fail (conservatively even when only hidden RGB differs); use distinct state IDs for genuinely changing visuals. A declaration of identical state is not proof that an actual renderer behaved deterministically. Repeated input artifact paths are flagged by role with exact half-open observed-index runs and count; an observed-all receipt may still reuse the same supplied file for several indices, so it must not be interpreted as evidence of separately rendered images. Different paths/hashes also do not authenticate native capture.
