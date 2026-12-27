@@ -1,0 +1,3 @@
+include README.md LICENSE CONTRIBUTING.md CHANGELOG.md
+include examples/synthetic_demo.py
+recursive-include tests *.py
