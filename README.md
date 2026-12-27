@@ -11,7 +11,7 @@ The image shows the CLI's actual results for original synthetic fixtures. A red 
 - Explicit frame coverage: fully observed indices versus state representatives that leave frames unobserved.
 - Exact artifact hashes, blank overlay states, repeated-state consistency, and optional clean/composited frame agreement.
 
-OverlayWitness v0.1.1 is an early-stage local checker, not a subtitle renderer, OCR system, editor, or novel alpha measurement algorithm. It checks caller-supplied evidence only: a passing result does not authenticate native capture or certify a film for release.
+OverlayWitness v0.1.1 is an early-stage local checker, not a subtitle renderer, OCR system, editor, or novel alpha measurement algorithm. It checks caller-supplied evidence only: a passing result does not authenticate native capture or certify a film for release. A safe-area PASS also cannot recover text or glyph pixels already removed by an upstream clipping or rasterization bug. It checks only the alpha that survived.
 
 ## Install the released CLI (no source checkout)
 
@@ -117,6 +117,16 @@ overlaywitness check ffmpeg-demo/observed-all.json
 ```
 
 Review evidence and findings in the saved JSON receipts, not the exit code alone. No hosted CI workflow is enabled by this example.
+
+### Upstream clipping limitation (current main)
+
+A pre-cropped subtitle may pass even with missing descenders. The [original synthetic falsifier](examples/upstream_clip_demo.py) renders text using Pillow, deliberately removes its bottom pixels, and checks both versions with the same CLI. Run it from a current `main` checkout with Pillow 13 and DejaVu Sans available:
+
+```sh
+python examples/upstream_clip_demo.py
+```
+
+On the tested Linux/Python 3.12/Pillow 13.0.0 setup, the intact caption passed (1,449 nonzero-alpha pixels), and the deliberately clipped one also passed (1,142 remaining pixels; **307 lost**). A separate outside-safe control failed (872 outside-safe pixels). Other font/build combinations may produce different counts. All three are actual CLI results, not a MoviePy/Aegisub reproduction. To check missing glyphs, use an uncropped reference or an independent renderer/layout/text-content check; changing the safe-area threshold cannot restore missing evidence.
 
 ## Manifest v1
 
