@@ -55,6 +55,7 @@ Try a negative control: run the last command with `--active-runs 3:5,7:10 --outp
 ## Works alongside your stack
 
 - **FFmpeg / libass:** [actual transparent subtitle integration](docs/workflows.md#optional-real-ffmpeglibass-subtitle-example-current-main).
+- **ProRes 4444:** [audit a transparent caption MOV](examples/prores4444/README.md).
 - **Blender VSE:** [measured transparent title-strip PNG audit](examples/blender_vse/README.md).
 - **Chromium / Canvas:** [actual browser overlay example](docs/workflows.md#optional-real-browser-overlay-example-current-main).
 - **RGBA / strict PNG evidence:** [manifest workflows and moving protection masks](docs/workflows.md#manifest-v1).
