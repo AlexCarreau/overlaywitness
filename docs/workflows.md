@@ -22,22 +22,22 @@ overlaywitness audit-overlay overlay.mkv \
 
 Declare the original expected CFR, frame count, active half-open intervals and safe rectangle; the adapter decodes the original track once, verifies integer PTS/EOF and every supplied frame, and writes a compact JSON receipt. Frame presence/absence is checked against your declaration, **not semantic timing**. All-active content that is wrong but still visible can pass. Use independently rendered alpha, not an opaque final MP4. Existing `check` and strict PNG/raw evidence workflows remain unchanged.
 
-**Latest release:** [v0.2.1](https://github.com/AlexCarreau/overlaywitness/releases/tag/v0.2.1) improves installation metadata and documentation only. It retains the streaming command and artifact verification introduced or supported in v0.2.0, with no audit or artifact behavior changes.
+**Latest release:** [v0.3.0](https://github.com/AlexCarreau/overlaywitness/releases/tag/v0.3.0) adds optional [selected-frame repair diagnostics](explain-frame.md). The strict manifest and video audit policies are unchanged. v0.2.1 was a packaging/documentation update.
 
 ## Install a published CLI (no source checkout)
 
-In an existing Python virtual environment, install the v0.2.1 wheel directly from GitHub Releases (not PyPI):
+In an existing Python virtual environment, install the v0.3.0 wheel directly from GitHub Releases (not PyPI):
 
 ```sh
-python -m pip install https://github.com/AlexCarreau/overlaywitness/releases/download/v0.2.1/overlaywitness-0.2.1-py3-none-any.whl
+python -m pip install https://github.com/AlexCarreau/overlaywitness/releases/download/v0.3.0/overlaywitness-0.3.0-py3-none-any.whl
 overlaywitness --help
 ```
 
-The **v0.2.1** wheel provides `audit-overlay` and the existing artifact commands with unchanged audit behavior. Raw and streaming checks have no installed Python dependency; streaming requires existing local FFmpeg/ffprobe. PNG input requires the optional Pillow dependency below. The v0.2.1 wheel was tested in a clean offline Linux/Python 3.12 virtual environment, including a synthetic streaming PASS/FAIL quickstart. See [PACKAGE.md](../PACKAGE.md) for the copyable quickstart. For runnable source demos, use the next section.
+The **v0.3.0** wheel provides `explain-frame`, `audit-overlay` and the existing artifact commands with unchanged strict audit behavior. Raw and streaming checks have no installed Python dependency; streaming requires existing local FFmpeg/ffprobe. PNG input requires the optional Pillow dependency below. The v0.3.0 wheel was tested in a clean offline Linux/Python 3.12 virtual environment, including a synthetic selected-frame diagnostic and authoritative check. The v0.2.1 wheel also passed the synthetic streaming quickstart. See [PACKAGE.md](../PACKAGE.md) for the copyable quickstart. For runnable source demos, use the next section.
 
 ## Run without installing anything
 
-Python 3.10+ (tested core on Python 3.12 with standard library only; optional PNG adapter requires Python 3.11+ for Pillow 13 and was tested with preinstalled Pillow 13). Download and extract the **Source code** archive from the [v0.2.1 release](https://github.com/AlexCarreau/overlaywitness/releases/tag/v0.2.1), or use a source checkout. From that directory:
+Python 3.10+ (tested core on Python 3.12 with standard library only; optional PNG adapter requires Python 3.11+ for Pillow 13 and was tested with preinstalled Pillow 13). Download and extract the **Source code** archive from the [v0.3.0 release](https://github.com/AlexCarreau/overlaywitness/releases/tag/v0.3.0), or use a source checkout. From that directory:
 
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python examples/synthetic_demo.py
@@ -63,11 +63,11 @@ For direct PNG evidence and the PNG-to-RGBA bridge, install the optional Pillow 
 python -m pip install '.[png]'
 ```
 
-Installing the v0.2.1 source checkout provides `audit-overlay`; local FFmpeg/ffprobe are optional external executables required only for that command. Installing from source may download build requirements and optional dependencies. For an offline source install with setuptools >=77 and wheel already available in the environment, use `python -m pip install --no-build-isolation --no-index --no-deps .`. The installed CLI and the offline source-copy install were verified on Linux/Python 3.12; other platforms have not been verified. The demo above needs no installation.
+Installing the v0.3.0 source checkout provides `explain-frame` and `audit-overlay`; local FFmpeg/ffprobe are optional external executables required only for that command. Installing from source may download build requirements and optional dependencies. For an offline source install with setuptools >=77 and wheel already available in the environment, use `python -m pip install --no-build-isolation --no-index --no-deps .`. The installed CLI and the offline source-copy install were verified on Linux/Python 3.12; other platforms have not been verified. The demo above needs no installation.
 
 ## Export a reusable demo fixture
 
-On v0.2.0, v0.2.1, or current `main` (not in the v0.1.1 tagged source archive), create actual, copyable example manifests and raw overlay/protection artifacts in a **new directory**:
+On v0.2.0, v0.2.1, v0.3.0, or current `main` (not in the v0.1.1 tagged source archive), create actual, copyable example manifests and raw overlay/protection artifacts in a **new directory**:
 
 ```sh
 python examples/synthetic_demo.py --output-dir own-fixture

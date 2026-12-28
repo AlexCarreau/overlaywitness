@@ -10,6 +10,9 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     check = sub.add_parser("check", help="verify one manifest and emit JSON on stdout")
     check.add_argument("manifest")
+    explain = sub.add_parser("explain-frame", help="localize alpha overlap in one observed frame; diagnostics, not verification")
+    explain.add_argument("manifest")
+    explain.add_argument("frame", type=int)
     png = sub.add_parser("png-to-rgba", help="decode one RGBA8 PNG to a new raw artifact")
     png.add_argument("input")
     png.add_argument("output")
@@ -30,6 +33,9 @@ def main(argv=None):
     try:
         if args.command == "check":
             report = verify(args.manifest)
+        elif args.command == "explain-frame":
+            from .diagnostics import explain_frame
+            report = explain_frame(args.manifest, args.frame)
         elif args.command == "audit-overlay":
             if args.stream:
                 from .stream_adapter import audit_overlay_stream as capture

@@ -4,7 +4,7 @@
 
 Frame-exact, local QA for transparent subtitle and overlay tracks. Keep your existing renderer, editor and CI; add a verification step after rendering.
 
-[Get v0.2.1][release] · [Quickstart](#quickstart) · [Technical guide](docs/workflows.md) · [CLI reference](docs/audit-overlay.md)
+[Get v0.3.0][release] · [Quickstart](#quickstart) · [Technical guide](docs/workflows.md) · [CLI reference](docs/audit-overlay.md)
 
 > Input matters: use a separately exported transparent overlay track or RGBA/PNG evidence. A final opaque MP4 cannot reveal the original alpha.
 
@@ -26,7 +26,7 @@ Python 3.10+ · FFmpeg and ffprobe for transparent video · No Python runtime de
 Try the local CLI in an empty directory. These three commands install the [released wheel][release], create 12 synthetic transparent frames and audit every frame.
 
 ```sh
-python -m pip install https://github.com/AlexCarreau/overlaywitness/releases/download/v0.2.1/overlaywitness-0.2.1-py3-none-any.whl
+python -m pip install https://github.com/AlexCarreau/overlaywitness/releases/download/v0.3.0/overlaywitness-0.3.0-py3-none-any.whl
 
 ffmpeg -v error -f lavfi \
   -i "nullsrc=s=64x64:r=60,format=rgba,geq=r=255:g=255:b=255:a='255*(between(N,2,4)+between(N,7,9))*between(X,12,31)*between(Y,20,39)'" \
@@ -52,6 +52,14 @@ Try a negative control: run the last command with `--active-runs 3:5,7:10 --outp
 | `1` | Measured finding |
 | `2` | Invalid, incomplete or unsupported evidence |
 
+## Locate a failed frame
+
+```sh
+overlaywitness explain-frame evidence.json 0
+```
+
+For one observed manifest frame, see the localized intersection bounds and exact sparse alpha counts. Exit 0 means diagnostics were produced, **not** a verification PASS. Run `check` for the authoritative result. [Read the diagnostic guide](docs/explain-frame.md).
+
 ## Works alongside your stack
 
 - **FFmpeg / libass:** [actual transparent subtitle integration](docs/workflows.md#optional-real-ffmpeglibass-subtitle-example-current-main).
@@ -72,6 +80,6 @@ OverlayWitness measures supplied pixels, not intended text, semantic timing, rea
 
 [MIT license](LICENSE) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/AlexCarreau/overlaywitness/issues)
 
-The v0.2.1 release is a packaging/documentation update, not new audit behavior. Distributed through GitHub Releases (not PyPI). No service account, upload, or GPU is required to run the checks.
+The v0.3.0 release adds optional selected-frame repair diagnostics; the existing strict verification policy is unchanged. Distributed through GitHub Releases (not PyPI). No service account, upload, or GPU is required to run the checks.
 
-[release]: https://github.com/AlexCarreau/overlaywitness/releases/tag/v0.2.1
+[release]: https://github.com/AlexCarreau/overlaywitness/releases/tag/v0.3.0

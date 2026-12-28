@@ -9,14 +9,14 @@ Verify what actually survived an overlay render: subtitle safe areas, alpha leak
 Python 3.10 or newer; raw and streaming checks have no Python runtime dependencies. Streaming also requires installed FFmpeg and ffprobe. Strict RGBA8 PNG input is optional (Pillow 13; use Python 3.11 or newer).
 
 ```sh
-python -m pip install https://github.com/AlexCarreau/overlaywitness/releases/download/v0.2.1/overlaywitness-0.2.1-py3-none-any.whl
+python -m pip install https://github.com/AlexCarreau/overlaywitness/releases/download/v0.3.0/overlaywitness-0.3.0-py3-none-any.whl
 overlaywitness --help
 ```
 
 This wheel is distributed via GitHub Releases. The package is not published to PyPI. For optional PNG input, install the wheel with its PNG extra:
 
 ```sh
-python -m pip install 'overlaywitness[png] @ https://github.com/AlexCarreau/overlaywitness/releases/download/v0.2.1/overlaywitness-0.2.1-py3-none-any.whl'
+python -m pip install 'overlaywitness[png] @ https://github.com/AlexCarreau/overlaywitness/releases/download/v0.3.0/overlaywitness-0.3.0-py3-none-any.whl'
 ```
 
 ## Try it in an empty directory
@@ -52,6 +52,16 @@ overlaywitness audit-overlay overlay.mkv --stream --fps 60/1 \
 The first audit observes all 12 frames and exits **0**. The second deliberately declares an incorrect active interval and exits **1**: frame 2 is visibly active but declared blank. Each new output directory retains a compact JSON receipt. Exit **2** means incomplete, invalid or unsupported inputs, not a successful quality check.
 
 Use the actual expected CFR, frame count, safe rectangle and active intervals for your own separately rendered transparent track. Active intervals are half-open. The default rejects fully opaque decoded frames. A suitable decoder must preserve alpha; the exact command is documented for WebM/VP9 as well. Streaming processes frames one at a time, not as a raw archive. Static protection rectangles are supported; for per-frame moving protection masks, use the existing manifest verifier.
+
+## Locate a failed observed frame
+
+```sh
+overlaywitness explain-frame evidence.json 0
+```
+
+This selected-frame diagnostic localizes protected-mask and outside-safe intersections with exact nonzero alpha counts and half-open bounds. Exit 0 means a diagnostic was emitted, not a verification PASS. Run `check` for the full manifest's strict result; no policy or tolerance is relaxed.
+
+[Selected-frame diagnostic guide](https://github.com/AlexCarreau/overlaywitness/blob/v0.3.0/docs/explain-frame.md)
 
 ## Scope and documentation
 

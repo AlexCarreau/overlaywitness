@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Add optional `explain-frame MANIFEST FRAME` repair diagnostics: exact half-open intersection bounds, sparse nonzero alpha counts, and alpha-byte sums for a selected observed frame. Verify that frame's artifact hashes using existing preflight and decoding; other observations' contents are not certified.
+- Diagnostic exit 0 means a report was emitted, not a verification PASS. Existing `check`, video audit, alpha>0 enforcement and compositor tolerance remain unchanged.
+- Include 21 diagnostic CLI regressions and a targeted usage guide. Include the current Blender and ProRes example guides/proof image in the source distribution.
+
 ## 0.2.1
 
 - Add package-specific metadata, absolute documentation and upstream links, installation keywords and an end-to-end FFV1 synthetic PASS/FAIL quickstart. No audit or artifact semantics changed.

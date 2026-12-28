@@ -1,4 +1,4 @@
 include README.md PACKAGE.md LICENSE CONTRIBUTING.md CHANGELOG.md
-recursive-include examples *.py
+recursive-include examples *.py *.md *.png
 recursive-include docs *.png *.mp4 *.md *.json
 recursive-include tests *.py

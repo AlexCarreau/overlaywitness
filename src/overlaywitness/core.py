@@ -184,7 +184,8 @@ def compose(clean, overlay, composite, tolerance):
     return {"max_rgb_error": max_error, "pixels_over_tolerance": over, "tolerance": tolerance}
 
 
-def verify(manifest_path):
+def _preflight_manifest(manifest_path):
+    """Validate structure, coverage declaration and artifact specs; hash no artifacts yet."""
     path = Path(manifest_path)
     m, manifest_hash = read_manifest(path)
     root = path.resolve().parent
@@ -252,6 +253,21 @@ def verify(manifest_path):
         need(coverage == "observed-all", "incomplete observed-all coverage")
     else:
         need(coverage != "partial", "missing state observation")
+    return {"m":m,"manifest_hash":manifest_hash,"root":root,"w":w,"h":h,"n":n,
+            "fps":fps,"src":src,"env":env,"p":p,"safe":safe,"threshold":threshold,
+            "tolerance":tolerance,"blank":blank,"obs":obs,"seen":seen,"coverage":coverage,
+            "declared_bytes":declared_bytes,"declared_encoded_bytes":declared_encoded_bytes,
+            "artifact_sizes":artifact_sizes,"any_png":any_png}
+
+
+def verify(manifest_path):
+    c = _preflight_manifest(manifest_path)
+    root,w,h,n = c["root"],c["w"],c["h"],c["n"]
+    fps,src,env,p = c["fps"],c["src"],c["env"],c["p"]
+    safe,threshold,tolerance = c["safe"],c["threshold"],c["tolerance"]
+    blank,obs,seen,coverage = c["blank"],c["obs"],c["seen"],c["coverage"]
+    declared_bytes,declared_encoded_bytes = c["declared_bytes"],c["declared_encoded_bytes"]
+    artifact_sizes,any_png,manifest_hash = c["artifact_sizes"],c["any_png"],c["manifest_hash"]
     state_raster = {}
     findings = []
     warnings = []
