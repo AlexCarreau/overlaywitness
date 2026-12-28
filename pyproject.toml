@@ -4,13 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "overlaywitness"
-version = "0.2.0"
+version = "0.2.1"
 description = "Frame-exact QA for transparent video overlays, subtitle alpha, and declared activity intervals"
-readme = "README.md"
+readme = "PACKAGE.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = []
+keywords = ["video-qa", "subtitles", "alpha-channel", "ffmpeg", "rendering"]
+classifiers = ["Development Status :: 3 - Alpha", "Environment :: Console", "Topic :: Multimedia :: Video", "Topic :: Software Development :: Quality Assurance"]
+
+[project.urls]
+Repository = "https://github.com/AlexCarreau/overlaywitness"
+Documentation = "https://github.com/AlexCarreau/overlaywitness/blob/main/docs/audit-overlay.md"
+Issues = "https://github.com/AlexCarreau/overlaywitness/issues"
+Changelog = "https://github.com/AlexCarreau/overlaywitness/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 png = ["Pillow>=13,<14"]

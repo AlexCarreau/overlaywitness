@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Add package-specific metadata, absolute documentation and upstream links, installation keywords and an end-to-end FFV1 synthetic PASS/FAIL quickstart. No audit or artifact semantics changed.
+
 ## 0.2.0
 
 - Optional local `audit-overlay` command turns an isolated transparent video plus caller-declared CFR, frame count, active intervals and safe rectangle into measured alpha evidence.
