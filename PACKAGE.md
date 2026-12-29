@@ -2,7 +2,7 @@
 
 Verify what actually survived an overlay render: subtitle safe areas, alpha leaks, protected-region overlap, and declared blank/active frame coverage. OverlayWitness is a local MIT-licensed command-line tool for video automation and CI. It does not render captions, infer intended glyphs, certify native capture, or reconstruct alpha from opaque MP4s.
 
-![Measured original synthetic VP9 decoder comparison: correct decoded alpha passes, opaque native decode fails](https://raw.githubusercontent.com/AlexCarreau/overlaywitness/951249e443f919ec6a3c1d80a0f7ce14e83ff710/docs/stream-audit-hero.png)
+![Measured original synthetic VP9 decoder comparison: correct decoded alpha passes, opaque native decode fails](https://raw.githubusercontent.com/AlexCarreau/overlaywitness/v0.2.0/docs/stream-audit-hero.png)
 
 ## Install
 
@@ -66,7 +66,7 @@ This selected-frame diagnostic localizes protected-mask and outside-safe interse
 ## Scope and documentation
 
 - [Full documentation and examples](https://github.com/AlexCarreau/overlaywitness)
-- [Video audit modes, expected timeline, decoder controls and resource limits](https://github.com/AlexCarreau/overlaywitness/blob/951249e443f919ec6a3c1d80a0f7ce14e83ff710/docs/audit-overlay.md)
+- [Video audit modes, expected timeline, decoder controls and resource limits](https://github.com/AlexCarreau/overlaywitness/blob/v0.2.0/docs/audit-overlay.md)
 - [GitHub releases and verified wheel assets](https://github.com/AlexCarreau/overlaywitness/releases)
 - [Changelog](https://github.com/AlexCarreau/overlaywitness/blob/main/CHANGELOG.md)
 - [Issue tracker](https://github.com/AlexCarreau/overlaywitness/issues)
